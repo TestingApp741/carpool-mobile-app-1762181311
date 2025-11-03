@@ -1,0 +1,252 @@
+<header>
+  <h1>Carpool Mobile App Backend Smoke Test</h1>
+  <p>Quickly verify core backend API endpoints and functionalities.</p>
+</header>
+
+<main>
+  <section id="auth-tests" class="test-section">
+    <h2>Authentication Tests</h2>
+    <button id="btn-login" class="test-btn">Test Login</button>
+    <button id="btn-register" class="test-btn">Test Registration</button>
+    <div id="auth-results" class="test-results"></div>
+  </section>
+
+  <section id="ride-tests" class="test-section">
+    <h2>Ride Management Tests</h2>
+    <button id="btn-create-ride" class="test-btn">Test Create Ride</button>
+    <button id="btn-search-rides" class="test-btn">Test Search Rides</button>
+    <button id="btn-join-ride" class="test-btn">Test Join Ride</button>
+    <div id="ride-results" class="test-results"></div>
+  </section>
+
+  <section id="messaging-tests" class="test-section">
+    <h2>Messaging Tests</h2>
+    <button id="btn-send-message" class="test-btn">Test Send Message</button>
+    <button id="btn-receive-messages" class="test-btn">Test Receive Messages</button>
+    <div id="message-results" class="test-results"></div>
+  </section>
+
+  <section id="general-status" class="test-section">
+    <h2>General Backend Status</h2>
+    <button id="btn-health-check" class="test-btn">Health Check</button>
+    <div id="health-results" class="test-results"></div>
+  </section>
+</main>
+
+<footer>
+  <small>© 2024 Carpool Mobile App Backend Smoke Test</small>
+</footer>
+
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+      Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+    margin: 1rem;
+    background: #f9f9f9;
+    color: #222;
+  }
+  header, footer {
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+  h1 {
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+  }
+  h2 {
+    font-weight: 600;
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 2px solid #0078d7;
+    padding-bottom: 0.25rem;
+  }
+  .test-section {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+  }
+  .test-btn {
+    background-color: #0078d7;
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    margin: 0.25rem 0.5rem 0.25rem 0;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background-color 0.2s ease-in-out;
+  }
+  .test-btn:hover,
+  .test-btn:focus {
+    background-color: #005a9e;
+    outline: none;
+  }
+  .test-results {
+    margin-top: 0.75rem;
+    font-family: monospace;
+    white-space: pre-wrap;
+    background: #f0f0f0;
+    border-radius: 4px;
+    padding: 0.5rem;
+    min-height: 3rem;
+    color: #333;
+  }
+</style>
+
+<script>
+  const apiBase = '/api/v1';
+
+  function displayResult(containerId, message, isError = false) {
+    const container = document.getElementById(containerId);
+    container.textContent = message;
+    container.style.color = isError ? 'crimson' : 'green';
+  }
+
+  async function testLogin() {
+    displayResult('auth-results', 'Testing login...');
+    try {
+      const response = await fetch(`${apiBase}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'testuser@example.com', password: 'TestPass123!' }),
+      });
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+      const data = await response.json();
+      displayResult('auth-results', `Login successful. Token: ${data.token ? 'Received' : 'Missing'}`);
+    } catch (err) {
+      displayResult('auth-results', `Login failed: ${err.message}`, true);
+    }
+  }
+
+  async function testRegister() {
+    displayResult('auth-results', 'Testing registration...');
+    try {
+      const randomSuffix = Math.floor(Math.random() * 10000);
+      const email = `smoketest${randomSuffix}@example.com`;
+      const response = await fetch(`${apiBase}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          password: 'TestPass123!',
+          name: 'Smoke Test User',
+        }),
+      });
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+      const data = await response.json();
+      displayResult('auth-results', `Registration successful. User ID: ${data.userId || 'N/A'}`);
+    } catch (err) {
+      displayResult('auth-results', `Registration failed: ${err.message}`, true);
+    }
+  }
+
+  async function testCreateRide() {
+    displayResult('ride-results', 'Creating ride...');
+    try {
+      const response = await fetch(`${apiBase}/rides`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          driverId: 'test-driver-id',
+          origin: '123 Main St',
+          destination: '456 Elm St',
+          departureTime: new Date(Date.now() + 3600000).toISOString(),
+          seatsAvailable: 3,
+        }),
+      });
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+      const data = await response.json();
+      displayResult('ride-results', `Ride created. Ride ID: ${data.rideId || 'N/A'}`);
+    } catch (err) {
+      displayResult('ride-results', `Create ride failed: ${err.message}`, true);
+    }
+  }
+
+  async function testSearchRides() {
+    displayResult('ride-results', 'Searching rides...');
+    try {
+      const response = await fetch(`${apiBase}/rides/search?origin=123 Main St&destination=456 Elm St`);
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+      const data = await response.json();
+      displayResult('ride-results', `Found ${data.rides?.length || 0} rides.`);
+    } catch (err) {
+      displayResult('ride-results', `Search rides failed: ${err.message}`, true);
+    }
+  }
+
+  async function testJoinRide() {
+    displayResult('ride-results', 'Joining ride...');
+    try {
+      // For smoke test, use a fixed rideId and passengerId
+      const rideId = 'test-ride-id';
+      const passengerId = 'test-passenger-id';
+      const response = await fetch(`${apiBase}/rides/${rideId}/join`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passengerId }),
+      });
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+      const data = await response.json();
+      displayResult('ride-results', `Joined ride successfully.`);
+    } catch (err) {
+      displayResult('ride-results', `Join ride failed: ${err.message}`, true);
+    }
+  }
+
+  async function testSendMessage() {
+    displayResult('message-results', 'Sending message...');
+    try {
+      const response = await fetch(`${apiBase}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          senderId: 'test-user-id',
+          recipientId: 'test-recipient-id',
+          content: 'Smoke test message',
+        }),
+      });
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+      const data = await response.json();
+      displayResult('message-results', `Message sent. Message ID: ${data.messageId || 'N/A'}`);
+    } catch (err) {
+      displayResult('message-results', `Send message failed: ${err.message}`, true);
+    }
+  }
+
+  async function testReceiveMessages() {
+    displayResult('message-results', 'Receiving messages...');
+    try {
+      const userId = 'test-user-id';
+      const response = await fetch(`${apiBase}/messages?userId=${userId}`);
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+      const data = await response.json();
+      displayResult('message-results', `Received ${data.messages?.length || 0} messages.`);
+    } catch (err) {
+      displayResult('message-results', `Receive messages failed: ${err.message}`, true);
+    }
+  }
+
+  async function testHealthCheck() {
+    displayResult('health-results', 'Checking backend health...');
+    try {
+      const response = await fetch(`${apiBase}/health`);
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+      const data = await response.json();
+      displayResult('health-results', `Backend status: ${data.status || 'unknown'}`);
+    } catch (err) {
+      displayResult('health-results', `Health check failed: ${err.message}`, true);
+    }
+  }
+
+  document.getElementById('btn-login').addEventListener('click', testLogin);
+  document.getElementById('btn-register').addEventListener('click', testRegister);
+  document.getElementById('btn-create-ride').addEventListener('click', testCreateRide);
+  document.getElementById('btn-search-rides').addEventListener('click', testSearchRides);
+  document.getElementById('btn-join-ride').addEventListener('click', testJoinRide);
+  document.getElementById('btn-send-message').addEventListener('click', testSendMessage);
+  document.getElementById('btn-receive-messages').addEventListener('click', testReceiveMessages);
+  document.getElementById('btn-health-check').addEventListener('click', testHealthCheck);
+</script>
